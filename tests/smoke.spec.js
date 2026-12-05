@@ -23,6 +23,11 @@ test.describe('Page load and initial state', () => {
     await expect(page.locator('#rankingBody tr.selected')).toHaveCount(1);
   });
 
+  test('footer has a buy me a coffee link', async ({ page }) => {
+    await page.goto(PAGE);
+    await expect(page.locator('footer a.coffee-link')).toHaveAttribute('href', 'https://buymeacoffee.com/rnorth');
+  });
+
   test('metric cards are shown with values', async ({ page }) => {
     await page.goto(PAGE);
     const cards = page.locator('.metric-card');
