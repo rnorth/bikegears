@@ -338,3 +338,38 @@ test.describe('Edge cases', () => {
     expect(await rows.count()).toBe(1);
   });
 });
+
+test.describe('Chainrings with no legal configuration', () => {
+  test('explains when more cogs need blocking, and hides stale details', async ({ page }) => {
+    await page.goto(PAGE);
+    await expect(page.locator('#detailPanel')).toBeVisible();
+    await page.fill('#chainrings', '50');
+    await expect(page.locator('#rankingBody tr')).toHaveCount(0);
+    await expect(page.locator('#omittedRings')).toContainText('No legal configurations');
+    await expect(page.locator('#omittedRings')).toContainText('50T: needs 5 cogs blocked');
+    await expect(page.locator('#detailPanel')).toBeHidden();
+
+    // Following the advice produces a result and clears the message
+    await page.fill('#maxBlock', '5');
+    await expect(page.locator('#rankingBody tr')).toHaveCount(1);
+    await expect(page.locator('#omittedRings')).toBeEmpty();
+    await expect(page.locator('#detailPanel')).toBeVisible();
+  });
+
+  test('explains an omitted ring alongside a legal one', async ({ page }) => {
+    await page.goto(PAGE + '#cr=34,50');
+    await expect(page.locator('#rankingBody tr')).toHaveCount(1);
+    await expect(page.locator('#omittedRings')).toContainText('Chainrings not shown');
+    await expect(page.locator('#omittedRings')).toContainText('50T');
+  });
+
+  test('explains when every cog exceeds the rollout limit', async ({ page }) => {
+    await page.goto(PAGE + '#cr=50&cs=11,12');
+    await expect(page.locator('#omittedRings')).toContainText('every cog on this cassette exceeds');
+  });
+
+  test('explains when chain angle rules out all legal cogs', async ({ page }) => {
+    await page.goto(PAGE + '#cr=34&cs=17&ad=0.1');
+    await expect(page.locator('#omittedRings')).toContainText('chain angle danger threshold');
+  });
+});

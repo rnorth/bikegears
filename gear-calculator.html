@@ -276,6 +276,7 @@
         </thead>
         <tbody id="rankingBody"></tbody>
       </table>
+      <div class="help" id="omittedRings" role="status" style="margin-top: 8px;"></div>
     </div>
 
     <div class="panel" id="detailPanel" style="display:none;">
@@ -483,6 +484,7 @@ function recalculate() {
 
   // For each chainring, find the best blocking configuration
   const configs = [];
+  const omittedReasons = []; // why any chainring has no legal configuration
 
   for (const ring of chainrings) {
     // Use this chainring's actual physical position on the crankset
@@ -498,6 +500,8 @@ function recalculate() {
         break;
       }
     }
+
+    const configCountBefore = configs.length;
 
     // Try blocking minBlock, minBlock+1, ... maxBlock cogs from the smallest end
     for (let block = minBlock; block <= maxBlock && block < cogs.length; block++) {
@@ -535,6 +539,16 @@ function recalculate() {
           gapPct: ((rolloutLimit - maxRollout) / rolloutLimit) * 100
         });
         break; // Take the first (fewest blocks) that's legal — this maximises rollout
+      }
+    }
+
+    if (configs.length === configCountBefore) {
+      if (minBlock === cogs.length) {
+        omittedReasons.push(`${ring}T: every cog on this cassette exceeds the ${rolloutLimit}m rollout limit.`);
+      } else if (minBlock > maxBlock) {
+        omittedReasons.push(`${ring}T: needs ${minBlock} cog${minBlock === 1 ? '' : 's'} blocked to meet the ${rolloutLimit}m rollout limit, but Max Cogs to Block is ${maxBlock}.`);
+      } else {
+        omittedReasons.push(`${ring}T: all cogs within the rollout limit exceed the chain angle danger threshold.`);
       }
     }
   }
@@ -591,6 +605,10 @@ function recalculate() {
     tbody.appendChild(tr);
   });
 
+  $('omittedRings').innerHTML = omittedReasons.length === 0 ? '' :
+    `<strong>${configs.length === 0 ? 'No legal configurations' : 'Chainrings not shown'}</strong>` +
+    omittedReasons.map(reason => `<div>${reason}</div>`).join('');
+
   // Auto-select first if none selected, or re-render selected
   const activeCfg = configs.find(c => `${c.chainring}-${c.blocked}` === selectedConfig) || configs[0];
   if (activeCfg) {
@@ -601,6 +619,9 @@ function recalculate() {
       if (`${configs[i].chainring}-${configs[i].blocked}` === selectedConfig) r.classList.add('selected');
     });
     showDetail(activeCfg, chainrings, cogs, wheelCirc, chainstay, chainlineInner, chainlineOuter, hubOLD, locknutToCog, cogPitch, rolloutLimit, cadence, angleWarn, angleDanger, displayMetric, excludeHighAngle);
+  } else {
+    // Don't leave a previous configuration's details on screen
+    $('detailPanel').style.display = 'none';
   }
   updatePresetHighlights();
   updatePageTitle();
